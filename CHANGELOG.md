@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-27
+### Fixed
+- Tasks\Task.php: Parameter errors fixed.
+
+### Changed
+- README.md updated.
+
 ## 2026-10-31
 ### Fixed
 - Index 'module_path' fixed to 'MODULE_PATH' in two files.

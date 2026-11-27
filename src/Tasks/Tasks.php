@@ -29,6 +29,7 @@ use RuntimeException;
  */
 class Tasks
 {
+
     /**
      * Path to the task-starter bootstrap script, relative to the application root.
      */
@@ -66,14 +67,15 @@ class Tasks
      * @param string|null $logFile     Optional custom log file name.
      */
     public function __construct(
-        string $tasksTable,
-        mixed $db = null,
-        ?string $logFile = null
-    ) {
-        $this->db         = $db ?? Conf::get('db');
+            string $tasksTable,
+            mixed $db = null,
+            ?string $logFile = null
+    )
+    {
+        $this->db = $db ?? Conf::get('db');
         $this->tasksTable = $tasksTable;
-        $this->logFile    = $logFile ?? self::DEFAULT_LOG_FILE;
-        $this->phpCliPath = Conf::get('phpcli_path') ?? 'php';
+        $this->logFile = $logFile ?? self::DEFAULT_LOG_FILE;
+        $this->phpCliPath = Conf::get('phpcli_path') ?? PHP_BINARY ?? 'php';
     }
 
     /**
@@ -98,14 +100,14 @@ class Tasks
 
         if (!file_exists($taskStarterPath)) {
             throw new RuntimeException(
-                sprintf('Task starter script not found: %s', $taskStarterPath)
-            );
+                            sprintf('Task starter script not found: %s', $taskStarterPath)
+                    );
         }
 
         $dueTasks = $this->db->selectAssoc(
-            $this->tasksTable,
-            '',                             // all columns
-            "Status = 'ON' AND Nextrun <= NOW()"
+                $this->tasksTable,
+                '', // all columns
+                "Status = 'ON' AND Nextrun <= NOW()"
         );
 
         if (empty($dueTasks)) {
@@ -136,7 +138,7 @@ class Tasks
      * @param  array<string, mixed> $task Row data from the tasks table.
      * @return bool True when the row was successfully claimed.
      */
-    private function claimTask(array $task): bool
+    private function claimTask(array & $task): bool
     {
         $fingerprint = md5(uniqid((string) mt_rand(), true));
 
@@ -147,8 +149,7 @@ class Tasks
          *   - Any other value → add the interval from NOW() so that tasks which
          *                        were overdue catch up to a future slot immediately.
          */
-        $updateExpression =
-            "Nextrun = IF(
+        $updateExpression = "Nextrun = IF(
                 Minutes = 1440,
                 DATE_ADD(Nextrun, INTERVAL 1 DAY),
                 DATE_ADD(NOW(),   INTERVAL {$task['Minutes']} MINUTE)
@@ -159,16 +160,16 @@ class Tasks
             Fingerprint = '$fingerprint'";
 
         $whereClause = [
-            'ID'     => $task['ID'],
-            'Status' => 'ON',   // guard against concurrent claims
+            'ID' => $task['ID'],
+            'Status' => 'ON', // guard against concurrent claims
         ];
 
         try {
             $updated = $this->db->update(
-                $this->tasksTable,
-                $updateExpression,
-                '',
-                $whereClause
+                    $this->tasksTable,
+                    $updateExpression,
+                    '',
+                    $whereClause
             );
         } catch (\Exception $e) {
             $this->handleException($e);
@@ -177,12 +178,12 @@ class Tasks
 
         if (!$updated) {
             $this->log(
-                sprintf(
-                    'Task ID %d could not be claimed – Status was no longer ON.',
-                    $task['ID']
-                ),
-                __FILE__,
-                __LINE__
+                    sprintf(
+                            'Task ID %d could not be claimed – Status was no longer ON.',
+                            $task['ID']
+                    ),
+                    __FILE__,
+                    __LINE__
             );
             return false;
         }
@@ -206,8 +207,8 @@ class Tasks
      */
     private function spawnProcess(array $task, string $taskStarterPath): void
     {
-        $label       = sprintf('%s (table: %s)', $task['TaskClass'], $this->tasksTable);
-        $fingerprint = $task['_fingerprint'] ?? md5(uniqid((string) mt_rand(), true));
+        $label = sprintf('%s (table: %s)', $task['TaskClass'], $this->tasksTable);
+        $fingerprint = $task['_fingerprint'];
 
         $baseCommand = implode(' ', [
             escapeshellcmd($this->phpCliPath),
@@ -259,8 +260,14 @@ class Tasks
      * @param string $file    The source file path (__FILE__).
      * @param int    $line    The source line number (__LINE__).
      */
-    protected function log(string $message, string $file, int $line): void
+    protected function log(string $message, string $file = '', int $line = 0): void
     {
+        if ($file === '') {
+            $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1);
+            $file = $trace[0]['file'] ?? '';
+            $line = $trace[0]['line'] ?? 0;
+        }
+
         $logPath = Conf::get('APATH') . 'system/log/' . $this->logFile;
         new Logging($message, $file, $line, $logPath);
     }

@@ -1,6 +1,6 @@
 # pbclasses
 A framework for the rapid programming of PHP applications, and especially for the development of application platforms and intranet portals.
 
-Documentation and example applications are currently being created. Please bear with us.
+Documentation and example applications are currently being created.
 
-You can already find some information in my project pbieling/pbclasses-min.
+A functional demo application, which I am currently continuing to develop, can be found at [pbieling/pbc-example](https://github.com/pbieling/pbc-example).
