@@ -10,11 +10,13 @@ use PbClasses\Conf;
  */
 class InsertRow {
     protected $table;
+    protected $db;
 
     
     
-    public function __construct($table) {
+    public function __construct($db, $table) {
         $this->table = $table;
+        $this->db = $db;
     }
     
     
@@ -28,6 +30,6 @@ class InsertRow {
     
     public function insert($inArr) {
         //INSERT IGNORE!
-        return Conf::get('db')->insert($this->table, $inArr, '', true); 
+        return $this->db->insert($this->table, $inArr, '', true); 
     }
 }

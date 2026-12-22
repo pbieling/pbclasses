@@ -17,14 +17,16 @@ class DeleteRow {
     protected $primaryKey;
     protected $logArr; //For logging if set in configuration
     protected $mustLog;
+    protected $db;
 
-    public function __construct($table, $primaryKey, $mustLog = null) {
+    public function __construct($db, $table, $primaryKey, $mustLog = null) {
 
         $this->table = $table;
         $this->logArr['table'] = $table;
         $this->logArr['type'] = 'delete';
         $this->primaryKey = $primaryKey;
         $this->mustLog = $mustLog;
+        $this->db = $db;
     }
 
     /**
@@ -40,7 +42,7 @@ class DeleteRow {
         $this->logArr['upd'] = ($this->mustLog) ? $this->getDelRow($where) : null; //delete!
         $this->logArr['where'] = $where;
 
-        return Conf::get('db')->delete($this->table, $where);
+        return $this->db->delete($this->table, $where);
     }
 
     public function getLogData() {
@@ -49,7 +51,7 @@ class DeleteRow {
 
     protected function getDelRow($where) {
         try {
-            $res =  Conf::get('db')->selectAssoc($this->table, '', $where);
+            $res =  $this->db->selectAssoc($this->table, '', $where);
             if (! $res) {
                 throw new \Exception('Row not found');
             }
@@ -62,7 +64,7 @@ class DeleteRow {
             
             
         } catch (\Exception $exc) {
-            new \PbClasses\Exception\Logging(data, __FILE__, __LINE__);
+            new \PbClasses\Exception\Logging($exc->getMessage(), __FILE__, __LINE__);
             return 'PBCLASSES-ERROR';
         }
     }

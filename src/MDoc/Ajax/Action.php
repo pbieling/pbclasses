@@ -41,9 +41,8 @@ class Action
                     $parent = $parentArr[1];
                 }
             }
-
-            // $db_tree = new \PbClasses\Backend\DbTree(Conf::get('db_tables')['backnavi']);
-            $db_tree = new \PbClasses\Backend\DbTree($conf['doc_tables']['PAGE_INDEX']);
+            $dbObj = MConf::get('db') ?? Conf::get('db');
+            $dbTree = new \PbClasses\Backend\DbTree($conf['doc_tables']['PAGE_INDEX'], $dbObj);
 
             try {
                 $rslt = null;
@@ -62,7 +61,7 @@ class Action
                         $node = isset($getId) ? $getId : 0; //sollte in diesem Fall die Parent-ID sein
                         $crtext = isset($GET['text']) ? $GET['text'] : 'New node';
                         $ord = isset($GET['position']) ? (int) $GET['position'] : 0;
-                        $crn_id = $db_tree->create($node, $ord, $crtext);
+                        $crn_id = $dbTree->create($node, $ord, $crtext);
                         if ($crn_id) {
                             $rslt = array(
                                 'id' => $crn_id, //Prefix lieber per Javascript einfügen     
@@ -72,13 +71,13 @@ class Action
                     case 'rename_node':
                         $node = $getId;
                         $rntext = isset($GET['text']) ? $GET['text'] : 'Renamed node';
-                        $rslt = $db_tree->rename($node, $rntext);
+                        $rslt = $dbTree->rename($node, $rntext);
                         //Todo: Antwort wird nicht ausgewertet. 
                         //rslt sollte noch eine message erhalten
                         break;
                     case 'delete_node':
                         $node = $getId;
-                        $rslt = $db_tree->delete($node, $parent);
+                        $rslt = $dbTree->delete($node, $parent);
 
                         break;
                     case 'move_node':
@@ -86,7 +85,7 @@ class Action
                         $ord = isset($GET['position']) ? (int) $GET['position'] : 0;
                         $parn = isset($parent) ? $parent : 0;
 
-                        $succ = $db_tree->move($node, $ord, $parn);
+                        $succ = $dbTree->move($node, $ord, $parn);
 
                         $rslt = true; //PB	
                         break;

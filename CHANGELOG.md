@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22
+### Added
+- Option to use a dedicated database connection for modules.
+
+### Fixed
+- Inclusion of the port parameter in the SqlPdo class.
+
 ## 2026-11-27
 ### Fixed
 - Tasks\Task.php: Parameter errors fixed.

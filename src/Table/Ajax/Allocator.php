@@ -32,6 +32,8 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
     protected ?string $tabidExt = null;
     protected ?string $moduleName = null;
     protected ?string $modulePath = null;
+    protected ?object $modDb = null;
+    protected ?object $db = null; //If
 
     public function action(): void
     {
@@ -40,9 +42,12 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
         $tabid = $this->P['tabid'];
         $tabPath = $this->resolveTablePath($tabid);
         $tabFile = $this->buildTableFilePath($tabPath, $tabid);
+        //If the module has it's own database object take this
+        $this->db = $this->modDb ?? Conf::get('db');
         $this->handleSessionStart();
         $this->loadConfiguration($tabFile);
         $this->configureTableSettings();
+        $this->configurePagination();
         $this->allocate($this->P['cmd']);
     }
 
@@ -113,6 +118,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
         }
 
         $modNsp = require_once $configFile;
+        
         //The configuration file is not yet loaded. 
         //So they will be added later to the $this->conf array.
         //@see handleAllCmd()
@@ -125,6 +131,8 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
 
         if (class_exists($modclassname)) {
             new $modclassname('ajax');
+            $MConf = $modclassname = '\\' . $modNsp . '\\MConf';
+            $this->modDb = $MConf::get('db'); // database object or null
         }
     }
 
@@ -331,7 +339,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
 
     private function generateTableOutput(): void
     {
-        $tableObj = new TableHtml($this->conf['table'], $this->conf);
+        $tableObj = new TableHtml($this->conf['table'], $this->conf, $this->db);
         $this->addOwnForms();
 
         $this->rslt['succ'] = 'OK';
@@ -386,7 +394,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
             $this->conf['query']['filter_where'] = $_SESSION[$this->conf['unique_identifier']]['filter_where'];
         }
 
-        $tableObj = new TableHtml($this->conf['table'], $this->conf);
+        $tableObj = new TableHtml($this->conf['table'], $this->conf, $this->db);
         $html = $tableObj->getTableHtml('body');
         $this->rslt['succ'] = 'OK';
         $this->rslt['html'] = $html;
@@ -537,7 +545,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
         $this->addAutoInsert($inArr); //einzelne Werte
         $this->modifyInsArr($inArr); //bezogen auf das ganze Array
 
-        $tableObj = new InsertRow($this->conf['ins_upd_table']);
+        $tableObj = new InsertRow($this->db, $this->conf['ins_upd_table']);
 
         $succ = $tableObj->insert($inArr);
         if (!$succ) {
@@ -564,7 +572,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
             $this->errorOutput($err, __FILE__, __LINE__, 'Deletion not allowed. Delete-ID: ' . $this->P['delete_id']);
         }
         //3rd param checks if logging is active. In this case the deleted row will be saved.
-        $tableObj = new DeleteRow($this->conf['ins_upd_table'], $primaryKey, $this->mustLogDeletion());
+        $tableObj = new DeleteRow($this->db, $this->conf['ins_upd_table'], $primaryKey, $this->mustLogDeletion());
 
         $succ = $tableObj->delete($this->P['delete_id']);
         if (!$succ) {
@@ -581,7 +589,8 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
     {
         $tableObj = new UpdateRow(
                 $this->conf['ins_upd_table'],
-                $primaryKey
+                $primaryKey,
+                $this->db
         );
 
         $this->modifyUpdArr($updArr);
@@ -668,7 +677,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
         $logArr = $tableObj->getLogData();
         $uid = $_SESSION['uid'] ?? 0;
 
-        UpdateLog::log($destTable, $uid, $logArr);
+        UpdateLog::log($destTable, $uid, $logArr, $this->db);
     }
 
     protected function mustLogDeletion(): bool
@@ -868,7 +877,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
 
         $_SESSION[$sessionKey]['filter_arr'] = $filterArr;
 
-        $db = Conf::get('db');
+       // $db = Conf::get('db'); //$db is global now.
         $tmpFilterArr = [];
         $filters = $this->conf['filters'];
 
@@ -886,7 +895,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
             }
 
             if (isset($filterConf['filter_where'])) {
-                $escaped = array_map([$db, 'escape'], $sgKVArr);
+                $escaped = array_map([$this->db, 'escape'], $sgKVArr);
                 $tpl = new PbTpl($filterConf['filter_where'], false, 'query');
                 $tmpFilterArr[] = '(' . $tpl->fillTpl('query', $escaped) . ')';
             } elseif (isset($filterConf['classname'])) {
@@ -1059,7 +1068,7 @@ class Allocator extends \PbClasses\Ajax\AbstractResponse
         if (empty($this->conf['table_def']['rights']['change']) && empty($this->conf['table_def']['rights']['insert'])) {
             return false;
         }
-        $obj = new \PbClasses\DB\TableStructure();
+        $obj = new \PbClasses\DB\TableStructure($this->db);
         $structure = $obj->get($table);
 
         //All table information is required.

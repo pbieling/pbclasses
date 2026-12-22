@@ -14,13 +14,14 @@ class UpdateRow {
     protected $table;
     protected $primaryKey;
     protected $logArr; //For logging if set in configuration
+    protected $db;
     
-    
-    public function __construct($table, $primaryKey) {
+    public function __construct($table, $primaryKey, $dbh = null) {
         $this->table = $table;
         $this->logArr['table'] = $table;
         $this->logArr['type'] =  'update';
         $this->primaryKey = $primaryKey;
+        $this->db = $dbh ?? Conf::get('db');
     }
     
     
@@ -41,7 +42,7 @@ class UpdateRow {
         $this->logArr['upd'] = $updArr;
         $this->logArr['where'] = $where;
         
-        return Conf::get('db')->update($this->table, $updArr, '', $where, "AND", '', true); 
+        return $this->db->update($this->table, $updArr, '', $where, "AND", '', true); 
        
     }
     public function getLogData() {

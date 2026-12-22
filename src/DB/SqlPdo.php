@@ -74,7 +74,7 @@ class SqlPdo {
             $host = $host_;
         }
 
-        $dsn = "$dbs:host=$host;dbname=$db;charset=UTF8";
+        $dsn = "$dbs:host=$host;port=$port;dbname=$db;charset=utf8mb4";
         $options = [
             PDO::ATTR_EMULATE_PREPARES => false, // turn off emulation mode for "real" prepared statements
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, //turn on errors in the form of exceptions
